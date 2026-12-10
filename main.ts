@@ -54,7 +54,21 @@ function isXStatusUrl(value: string): boolean {
 
 function normalize(value: string): string {
   const parsed = new URL(value);
-  return `${parsed.hostname.toLowerCase()}${parsed.pathname.replace(/\/+$/, "")}`;
+  // Canonical host: x.com and twitter.com (with or without www./mobile.)
+  // are the same service, so map them all to x.com.
+  const host = parsed.hostname
+    .toLowerCase()
+    .replace(/^(www|mobile)\./, "")
+    .replace("twitter.com", "x.com");
+  // X usernames are case-insensitive, and anything after the status id
+  // (e.g. /photo/1) still refers to the same post, so the canonical form
+  // is just the lowercased username plus the numeric status id.
+  const parts = parsed.pathname.split("/").filter((segment) => segment.length > 0);
+  const canonicalPath =
+    parts.length >= 3
+      ? `/${parts[0].toLowerCase()}/status/${parts[2]}`
+      : parsed.pathname.replace(/\/+$/, "");
+  return `${host}${canonicalPath}`;
 }
 
 const botDir = process.env.MAKEFUN_BOT_DIR ?? "/bot";
